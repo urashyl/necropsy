@@ -330,9 +330,15 @@ fn module_page(
                 }
                 @if !examples.is_empty() {
                     h3 { "Worked examples" }
-                    p.muted { "Past dailies that use this module, with their explainers once solved." }
+                    p.muted { "Past dailies that use this module, and their write-ups." }
                     ul.work-list {
                         @for p in &examples { (pack_row(state, p, stats)) }
+                    }
+                    p.muted {
+                        @for (i, p) in examples.iter().enumerate() {
+                            @if i > 0 { " · " }
+                            a href={"/writeups/" (p.pack.meta.id)} { "Write-up: " (p.pack.meta.title) }
+                        }
                     }
                 }
             }

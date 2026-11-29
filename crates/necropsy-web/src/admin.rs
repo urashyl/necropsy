@@ -388,6 +388,7 @@ pub async fn test_email_post(
             to,
             subject: "necropsy test email".into(),
             body: "Email from necropsy is working.\n".into(),
+            list_unsubscribe: None,
         })
         .await;
     match sent {

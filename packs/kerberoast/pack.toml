@@ -6,6 +6,7 @@ title = "Roasting"
 difficulty = 3
 modes = ["web"]
 tags = ["windows", "active directory", "kerberos"]
+seo_terms = ["Kerberoasting", "Event ID 4769", "RC4 service tickets"]
 learn = ["crypto-basics"]
 # The answer is a user name, so it is in the log by design.
 answer_in_files = true

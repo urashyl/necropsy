@@ -29,6 +29,9 @@ pub struct Mail {
     pub to: String,
     pub subject: String,
     pub body: String,
+    /// A one-click unsubscribe address: sent as `List-Unsubscribe` with
+    /// `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058).
+    pub list_unsubscribe: Option<String>,
 }
 
 #[derive(Clone)]
@@ -143,12 +146,23 @@ impl Mailer {
                     .to
                     .parse()
                     .map_err(|_| "invalid recipient address".to_owned())?;
-                let msg = Message::builder()
+                let mut builder = Message::builder()
                     .from((**from).clone())
                     .to(to)
-                    .subject(mail.subject)
-                    .body(mail.body)
-                    .map_err(|e| e.to_string())?;
+                    .subject(mail.subject);
+                if let Some(url) = &mail.list_unsubscribe {
+                    use lettre::message::header::{HeaderName, HeaderValue};
+                    builder = builder
+                        .raw_header(HeaderValue::new(
+                            HeaderName::new_from_ascii_str("List-Unsubscribe"),
+                            format!("<{url}>"),
+                        ))
+                        .raw_header(HeaderValue::new(
+                            HeaderName::new_from_ascii_str("List-Unsubscribe-Post"),
+                            "List-Unsubscribe=One-Click".to_owned(),
+                        ));
+                }
+                let msg = builder.body(mail.body).map_err(|e| e.to_string())?;
                 transport
                     .send(msg)
                     .await

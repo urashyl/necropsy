@@ -6,6 +6,7 @@ title = "Peanuts"
 difficulty = 4
 modes = ["web"]
 tags = ["chromium", "cookies", "decryption"]
+seo_terms = ["Chromium cookie decryption", "DPAPI", "AES-GCM"]
 learn = ["crypto-basics"]
 hints = [
   "`763130` is ASCII for `v10`. On Linux, that means Chromium had no keyring to keep its key in and used one built into the browser. It has been public for years.",

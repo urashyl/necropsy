@@ -530,6 +530,7 @@ pub async fn notify_asked(state: &AppState, asked: &[(i64, String)], except: Opt
                  of pressing Start. Start it within 24 hours, or the entry is removed:\n\n{}/proof/{pack}\n",
                 state.top_n, state.base_url
             ),
+            list_unsubscribe: None,
         };
         if let Err(e) = state.mailer.send(mail).await {
             tracing::warn!("proof email failed: {e}");

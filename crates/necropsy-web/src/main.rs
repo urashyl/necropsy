@@ -14,6 +14,7 @@ mod auth;
 mod captcha;
 mod cards;
 mod community;
+mod daily_email;
 mod db;
 mod generated;
 mod ipnet;
@@ -31,6 +32,7 @@ use necropsy_pack::seal;
 mod state;
 mod toolkit;
 mod workspace;
+mod writeups;
 mod wsconsole;
 
 use std::net::SocketAddr;
@@ -222,6 +224,13 @@ async fn main() {
         },
         _ => moderation::DEFAULT_TOP_N,
     };
+    state.daily_email_per_hour = match std::env::var("NECROPSY_DAILY_EMAIL_PER_HOUR") {
+        Ok(v) if !v.trim().is_empty() => match v.trim().parse::<usize>() {
+            Ok(n) if n >= 1 => n,
+            _ => fail("NECROPSY_DAILY_EMAIL_PER_HOUR must be a number, at least 1"),
+        },
+        _ => daily_email::DEFAULT_PER_HOUR,
+    };
     state.sealed = sealed_state;
     state.set_learn(modules);
     state.community = community::from_env().unwrap_or_else(|e| fail(&e));
@@ -242,6 +251,7 @@ async fn main() {
     }
     let state = Arc::new(state);
     spawn_housekeeping(state.clone());
+    daily_email::spawn(state.clone());
     state.community.load(&state.db).await;
     if state.community.forum.is_some() {
         let state = state.clone();
@@ -479,6 +489,15 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(|| async { axum::response::Redirect::permanent("/library") }),
         )
         .route("/archive", get(pages::archive))
+        .route(
+            "/unsubscribe",
+            get(daily_email::unsubscribe_get).post(daily_email::unsubscribe_post),
+        )
+        .route("/account/daily-email", post(daily_email::toggle))
+        .route("/writeups", get(writeups::index))
+        .route("/writeups/{id}", get(writeups::page))
+        .route("/sitemap.xml", get(writeups::sitemap))
+        .route("/robots.txt", get(writeups::robots))
         .route("/leaderboard", get(leaderboard::casual))
         .route("/leaderboard/ranked", get(leaderboard::ranked))
         .route(

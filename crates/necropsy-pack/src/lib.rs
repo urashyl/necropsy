@@ -118,6 +118,11 @@ pub struct Meta {
     /// closed. See docs/learn.md.
     #[serde(default)]
     pub learn: Vec<String>,
+    /// Search terms for the daily's public write-up once it has closed: the
+    /// techniques and tools it is about, such as "DNS exfiltration". They go in
+    /// the write-up's title and lead. See docs/web.md.
+    #[serde(default)]
+    pub seo_terms: Vec<String>,
     /// For a generated pack: the answer is meant to be found as it is in the
     /// files (a user name in a log, say), so `pack-tool check-gen` does not
     /// refuse files that contain it. See docs/generators.md.

@@ -14,7 +14,16 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
 
-const SCHEMA_VERSION: i64 = 11;
+const SCHEMA_VERSION: i64 = 12;
+
+/// The daily email (version 12): whether a player wants it, their timezone
+/// (minutes ahead of UTC, from their last solve or setting), and the last day
+/// (in that timezone) it was sent for. See docs/web.md.
+const DAILY_EMAIL_SCHEMA: &str = "
+ALTER TABLE users ADD COLUMN daily_email INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN tz_min INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN daily_sent_day INTEGER NOT NULL DEFAULT 0;
+";
 
 /// Moderation (version 11): the moderator role, proofs from the top of each
 /// ranked board, and the audit log of every moderation and role change. See
@@ -526,6 +535,9 @@ impl Db {
         if version < 11 {
             conn.execute_batch(MODERATION_SCHEMA)?;
         }
+        if version < 12 {
+            conn.execute_batch(DAILY_EMAIL_SCHEMA)?;
+        }
         if version != SCHEMA_VERSION {
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         }
@@ -863,6 +875,12 @@ impl Db {
                 "INSERT INTO solves (user_id, pack_id, solved_at, seconds, hints, tz, timed)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING",
                 params![user_id, pack_id, now(), seconds, hints, tz, timed],
+            )?;
+            // The daily email goes out at the player's midnight: keep their
+            // timezone current.
+            c.execute(
+                "UPDATE users SET tz_min = ?2 WHERE id = ?1",
+                params![user_id, tz],
             )
             .map(|_| ())
         })

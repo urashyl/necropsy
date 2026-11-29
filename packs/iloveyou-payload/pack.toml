@@ -6,6 +6,7 @@ title = "ILOVEYOU: the password stealer"
 difficulty = 3
 modes = ["web"]
 tags = ["worm", "trojan", "persistence", "registry"]
+seo_terms = ["ILOVEYOU worm", "Windows registry persistence", "password stealer"]
 hints = [
   "Go through every `Run` and `RunServices` value. Does the file it points at still exist? Is it part of Windows, or of software that belongs on this PC?",
   "One value has no folder in it. Windows looks for it in the Windows folder, then the System folder.",

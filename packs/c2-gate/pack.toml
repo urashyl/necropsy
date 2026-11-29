@@ -6,6 +6,7 @@ title = "Answer the door"
 difficulty = 3
 modes = ["web", "live"]
 tags = ["c2", "network", "live"]
+seo_terms = ["C2 server", "beacon protocol", "HTTP header checks"]
 learn = ["http-and-c2", "answering-the-door"]
 hints = [
   "The server only talks to something that looks exactly like the implant. Compare your request to the capture, character by character, and to the strings recovered from the sample.",

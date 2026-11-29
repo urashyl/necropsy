@@ -6,6 +6,7 @@ title = "Small packets"
 difficulty = 3
 modes = ["web"]
 tags = ["dns", "exfiltration", "encoding"]
+seo_terms = ["DNS exfiltration", "base32", "DNS tunnelling"]
 learn = ["reading-a-pcap", "encodings"]
 hints = [
   "Two sets of queries have long random-looking names. One of them decodes to something readable. Try base32.",

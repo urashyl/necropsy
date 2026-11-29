@@ -6,6 +6,7 @@ title = "ILOVEYOU: patient zero"
 difficulty = 3
 modes = ["web"]
 tags = ["worm", "email", "logs"]
+seo_terms = ["ILOVEYOU worm", "email log analysis"]
 learn = ["encodings"]
 hints = [
   "Start with the messages the scanner caught after 13:04. Find the `from=` line for each queue ID and note the size.",
