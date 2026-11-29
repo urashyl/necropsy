@@ -6,9 +6,7 @@ use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use necropsy_cli::{
-    config_dir, html_to_text, local_tz_min, resolve_site, Client, Login, Puzzle, Store,
-};
+use necropsy_cli::{config_dir, html_to_text, local_tz_min, resolve_site, Client, Puzzle, Store};
 
 const USAGE: &str = "usage: necropsy [--site URL] <command>
 
@@ -24,7 +22,7 @@ Playing
   instance <id>              your instance's address and time left
 
 Account
-  login [username]           sign in (password and code are asked for, never arguments)
+  login                      sign in: open the link it prints, paste back the code
   logout
   whoami
 
@@ -280,20 +278,14 @@ fn run(ctx: &mut Ctx, cmd: &str, mut args: Vec<String>) -> Result<ExitCode, Stri
             }
         }
         "login" => {
-            let username = match args.first() {
-                Some(u) => u.clone(),
-                None => prompt("Username: ")?,
-            };
-            let password = secret("Password: ")?;
-            if ctx.client.login(&username, &password)? == Login::NeedCode {
-                let mut code = secret("Code (authenticator or recovery; Enter to email one): ")?;
-                if code.is_empty() {
-                    ctx.client.login_email_code()?;
-                    code = secret("Code from the email: ")?;
-                }
-                ctx.client.login_code(&code)?;
+            if !args.is_empty() {
+                return Err("usage: necropsy login (no password: it gives you a link)".into());
             }
-            println!("Signed in to {} as {username}.", ctx.client.site);
+            println!("Open this in a browser where you are signed in, and make a sign-in code:");
+            println!("  {}", ctx.client.login_url());
+            let code = secret("Paste the code: ")?;
+            let user = ctx.client.exchange_code(&code)?;
+            println!("Signed in to {} as {user}.", ctx.client.site);
         }
         "logout" => {
             ctx.client.logout()?;

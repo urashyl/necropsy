@@ -247,15 +247,6 @@ pub struct Instance {
     pub seconds_left: Option<i64>,
 }
 
-/// What a password login asks for next.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Login {
-    Done,
-    /// Two-step verification: a code from the app, an emailed code, or a
-    /// recovery code.
-    NeedCode,
-}
-
 // ---------------------------------------------------------------- the client
 
 pub struct Client {
@@ -425,39 +416,24 @@ impl Client {
         )
     }
 
-    /// Signs in with a password.
-    pub fn login(&mut self, username: &str, password: &str) -> Result<Login, String> {
-        let req = self.request("POST", "/login");
-        let res = self.send(
-            "/login",
-            req,
-            Some(Body::Form(&[
-                ("username", username),
-                ("password", password),
-            ])),
+    /// Where to make a sign-in code: the site's page, opened in a browser
+    /// where the player is signed in.
+    pub fn login_url(&self) -> String {
+        format!("{}/cli/login", self.site)
+    }
+
+    /// Trades a one-time code from [`Client::login_url`] for a session; returns
+    /// the username. The client never handles a password.
+    pub fn exchange_code(&mut self, code: &str) -> Result<String, String> {
+        let v: serde_json::Value = self.json(
+            "POST",
+            "/api/cli/token",
+            Some(Body::Json(serde_json::json!({ "code": code.trim() }))),
         )?;
-        match (res.status(), res.header("location")) {
-            (303, Some(l)) if l.starts_with("/login/verify") => Ok(Login::NeedCode),
-            (303, _) => Ok(Login::Done),
-            _ => Err("wrong username or password, or the account is not verified".to_owned()),
-        }
-    }
-
-    /// The second step of a login.
-    pub fn login_code(&mut self, code: &str) -> Result<(), String> {
-        let req = self.request("POST", "/login/verify");
-        let res = self.send("/login/verify", req, Some(Body::Form(&[("code", code)])))?;
-        match res.status() {
-            303 => Ok(()),
-            _ => Err("that code was not accepted".to_owned()),
-        }
-    }
-
-    /// Asks the site to email a login code, during a login's second step.
-    pub fn login_email_code(&mut self) -> Result<(), String> {
-        let req = self.request("POST", "/login/verify/email");
-        self.send("/login/verify/email", req, Some(Body::Form(&[])))
-            .map(|_| ())
+        v["username"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| "the site did not say who signed in".to_owned())
     }
 
     pub fn logout(&mut self) -> Result<(), String> {

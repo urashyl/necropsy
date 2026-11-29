@@ -2,7 +2,7 @@
 //! The command-line client against a real site over TCP (docs/cli.md).
 
 use super::*;
-use necropsy_cli::{Client, Jar, Login};
+use necropsy_cli::{Client, Jar};
 
 /// Serves the site on a free local port; returns its address.
 async fn serve(s: &Site) -> String {
@@ -100,63 +100,153 @@ async fn the_client_plays_a_generated_daily_with_its_own_files() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test]
-async fn the_client_signs_in_with_a_password_and_a_second_step() {
-    let s = site_on("2026-11-28").await;
-    let addr = serve(&s).await;
-    s.register_verified("cli", "cli@example.org").await;
-    let site = addr.clone();
-    let (wrong, who, after) = blocking(move || {
-        let mut c = Client::new(&site, Jar::default(), 0);
-        let wrong = c.login("cli", "not the password");
-        assert_eq!(c.login("cli", PASSWORD).unwrap(), Login::Done);
-        let who = c.me().unwrap().0;
-        c.logout().unwrap();
-        (wrong, who, c.me().unwrap().0)
-    })
-    .await;
-    assert!(wrong.is_err());
-    assert_eq!(who.as_deref(), Some("cli"));
-    assert_eq!(after, None);
+/// Makes a sign-in code on the site, as the player does in the browser.
+async fn cli_code(s: &Site, cookie: &str) -> String {
+    let r = s.post("/cli/login", &[], Some(cookie)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.headers[header::CACHE_CONTROL], "no-store");
+    r.body
+        .split(r#"<code id="cli-code">"#)
+        .nth(1)
+        .unwrap()
+        .split('<')
+        .next()
+        .unwrap()
+        .to_owned()
+}
 
-    // With emailed codes on, the password leads to a code, then a session.
-    let id: i64 = s
-        .state
+async fn uid(s: &Site, name: &str) -> i64 {
+    let name = name.to_owned();
+    s.state
         .db
-        .run(|c| {
-            c.query_row("SELECT id FROM users WHERE username = 'cli'", [], |r| {
+        .run(move |c| {
+            c.query_row("SELECT id FROM users WHERE username = ?1", [name], |r| {
                 r.get(0)
             })
         })
         .await
-        .unwrap();
-    s.state.db.mfa_email_set(id, true).await.unwrap();
+        .unwrap()
+}
+
+#[tokio::test]
+async fn the_client_signs_in_with_a_code_made_on_the_site_never_a_password() {
+    let s = site_on("2026-11-28").await;
+    let addr = serve(&s).await;
+    s.register_verified("cli", "cli@example.org").await;
+    let browser = s.login_cookie("cli").await;
+
+    // The page: sign in first; then a button, and the button needs a session.
+    assert!(s
+        .get("/cli/login", None)
+        .await
+        .body
+        .contains(r#"href="/login""#));
+    assert!(s
+        .get("/cli/login", Some(&browser))
+        .await
+        .body
+        .contains("Make a sign-in code"));
+    let anon = s.post("/cli/login", &[], None).await;
+    assert_eq!(anon.headers.get(header::LOCATION).unwrap(), "/login");
+
+    let code = cli_code(&s, &browser).await;
+    assert_eq!(code.len(), 39, "{code}"); // 32 hex digits in groups of four
+    let mails_before = s.mail_count();
     let site = addr.clone();
-    let mut c = blocking(move || {
+    let shown = code.clone();
+    let (url, who, again, after) = blocking(move || {
         let mut c = Client::new(&site, Jar::default(), 0);
-        assert_eq!(c.login("cli", PASSWORD).unwrap(), Login::NeedCode);
-        c.login_email_code().unwrap();
-        c
+        let url = c.login_url();
+        // Pasted with stray spaces and capitals, it still works.
+        let who = c
+            .exchange_code(&format!("  {}\n", shown.to_uppercase()))
+            .unwrap();
+        let me = c.me().unwrap().0;
+        assert_eq!(me.as_deref(), Some("cli"));
+        // Once only.
+        let again = Client::new(&site, Jar::default(), 0).exchange_code(&shown);
+        c.logout().unwrap();
+        (url, who, again, c.me().unwrap().0)
     })
     .await;
-    let code = {
-        let mail = s.mail.lock().unwrap();
-        let body = &mail
+    assert_eq!(url, format!("{addr}/cli/login"));
+    assert_eq!(who, "cli");
+    assert!(again.unwrap_err().contains("wrong, used or expired"));
+    assert_eq!(after, None);
+    let mails = s.mail.lock().unwrap()[mails_before..].to_vec();
+    assert!(
+        mails
             .iter()
-            .rev()
-            .find(|m| m.body.contains("login code is"))
-            .unwrap()
-            .body;
-        body.split("login code is ").nth(1).unwrap()[..6].to_owned()
-    };
-    let who = blocking(move || {
-        let wrong = if code == "000000" { "111111" } else { "000000" };
-        assert!(c.login_code(wrong).is_err());
-        c.login_code(&code).unwrap();
-        c.me().unwrap().0
+            .any(|m| m.to == "cli@example.org"
+                && m.subject.contains("command-line client signed in")),
+        "the player is told"
+    );
+
+    // Expired, wrong, or for a disabled account: refused.
+    let old = cli_code(&s, &browser).await;
+    s.state
+        .db
+        .run(|c| c.execute("UPDATE cli_codes SET expires_at = 1", []))
+        .await
+        .unwrap();
+    let late = cli_code(&s, &browser).await;
+    let id = uid(&s, "cli").await;
+    s.state
+        .db
+        .run(move |c| c.execute("UPDATE users SET disabled = 1 WHERE id = ?1", [id]))
+        .await
+        .unwrap();
+    let site = addr.clone();
+    let (expired, wrong, disabled) = blocking(move || {
+        let mut c = Client::new(&site, Jar::default(), 0);
+        (
+            c.exchange_code(&old),
+            c.exchange_code("0000-0000-0000-0000-0000-0000-0000-0000"),
+            c.exchange_code(&late),
+        )
     })
     .await;
-    assert_eq!(who.as_deref(), Some("cli"));
+    for r in [expired, wrong, disabled] {
+        assert!(r.unwrap_err().contains("wrong, used or expired"));
+    }
+}
+
+#[tokio::test]
+async fn code_exchanges_are_rate_limited_per_address() {
+    let s = site_on("2026-11-28").await;
+    let addr = serve(&s).await;
+    let errors = blocking(move || {
+        let mut c = Client::new(&addr, Jar::default(), 0);
+        (0..crate::cli_login::EXCHANGE_MAX + 1)
+            .map(|_| {
+                c.exchange_code("ffff-ffff-ffff-ffff-ffff-ffff-ffff-ffff")
+                    .unwrap_err()
+            })
+            .collect::<Vec<_>>()
+    })
+    .await;
+    assert!(errors[..crate::cli_login::EXCHANGE_MAX]
+        .iter()
+        .all(|e| e.contains("wrong")));
+    assert!(
+        errors.last().unwrap().contains("Too many tries"),
+        "{errors:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_site_serves_the_installer() {
+    let s = site_on("2026-11-28").await;
+    let r = s.get("/install.sh", None).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        r.headers[header::CONTENT_TYPE],
+        "text/x-shellscript; charset=utf-8"
+    );
+    let on_disk =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../install.sh")).unwrap();
+    assert_eq!(r.body, on_disk);
+    assert!(r.body.starts_with("#!/bin/sh"));
 }
 
 #[tokio::test]
@@ -164,10 +254,12 @@ async fn the_client_starts_and_stops_a_live_instance() {
     let s = live_site_on("2026-11-27").await;
     let addr = serve(&s).await;
     s.register_verified("liv", "liv@example.org").await;
+    let browser = s.login_cookie("liv").await;
+    let code = cli_code(&s, &browser).await;
     let (anon, started, stopped) = blocking(move || {
         let mut c = Client::new(&addr, Jar::default(), 0);
         let anon = c.instance("c2-gate", Some("start"));
-        assert_eq!(c.login("liv", PASSWORD).unwrap(), Login::Done);
+        c.exchange_code(&code).unwrap();
         let started = c.instance("c2-gate", Some("start")).unwrap();
         let stopped = c.instance("c2-gate", Some("stop")).unwrap();
         (anon, started, stopped)

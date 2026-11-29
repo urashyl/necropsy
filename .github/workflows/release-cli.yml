@@ -90,5 +90,5 @@ jobs:
           cat SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --title "necropsy CLI ${GITHUB_REF_NAME#cli-v}" \
-            --notes "Install or update: curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | sh" \
+            --notes "Install or update: curl -fsSL https://necropsy.dev/install.sh | sh" \
             necropsy-*.tar.gz SHA256SUMS

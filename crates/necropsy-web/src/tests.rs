@@ -4224,7 +4224,8 @@ mod mfa_flow {
         {
             let c = rusqlite::Connection::open(&path).unwrap();
             c.execute_batch(
-                "ALTER TABLE users DROP COLUMN daily_email; ALTER TABLE users DROP COLUMN tz_min;
+                "DROP TABLE cli_codes;
+                 ALTER TABLE users DROP COLUMN daily_email; ALTER TABLE users DROP COLUMN tz_min;
                  ALTER TABLE users DROP COLUMN daily_sent_day;
                  DROP TABLE proofs; DROP TABLE audit_log; ALTER TABLE users DROP COLUMN moderator;
                  DROP TABLE ranked_attempts; DROP TABLE personal_records;

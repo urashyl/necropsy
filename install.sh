@@ -3,7 +3,7 @@
 # Installs the necropsy command-line client (docs/cli.md) into ~/.local/bin and
 # makes sure your shell looks there.
 #
-#   curl -fsSL https://raw.githubusercontent.com/urashyl/necropsy/main/install.sh | sh
+#   curl -fsSL https://necropsy.dev/install.sh | sh
 #   sh install.sh [--version cli-vX.Y.Z] [--dir DIR] [--from-source] [--no-modify-path]
 #
 # It downloads the release build for this system and checks it against the

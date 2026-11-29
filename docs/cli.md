@@ -5,8 +5,10 @@
 ## Installing
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/urashyl/necropsy/main/install.sh | sh
+curl -fsSL https://necropsy.dev/install.sh | sh
 ```
+
+The site serves the installer at `/install.sh`, the same file as `install.sh` in the repository (built into the server, so it is the version deployed). `https://raw.githubusercontent.com/urashyl/necropsy/main/install.sh` is the same file from GitHub.
 
 `install.sh`:
 
@@ -42,7 +44,7 @@ necropsy hints <id>           the hints revealed so far
 necropsy start <id>           start your instance of a live puzzle, and print its address
 necropsy stop <id>
 necropsy instance <id>        its address and time left
-necropsy login [username]
+necropsy login
 necropsy logout
 necropsy whoami
 ```
@@ -53,7 +55,18 @@ necropsy whoami
 - **Answers:** a correct one prints the explainer as text. Signed in, the solve is recorded with the server's own time, and on a live daily the client says whether it was your ranked attempt ([leaderboards.md](leaderboards.md)) and gives the proof link if one is needed ([moderation.md](moderation.md)). A wrong one prints "Not it." and exits 1.
 - **Hints:** signed in, the server counts them, as on the site. Signed out, the client remembers how many you have seen.
 - **Live puzzles** need you signed in. A site with a captcha on starting instances refuses the client: start the instance in the browser, then use its address from the terminal.
-- **Login** asks for the password, and for a second-step code if the account has one (from the authenticator app or a recovery code; press Enter to have one emailed). Neither is ever a command-line argument. With stdin not a terminal, each is read as one line from it, for a password manager.
+- **Signing in** is by a code made on the site, never a password: see below.
+
+### Signing in
+
+The client never asks for a password: there is nothing to brute-force through it, and a password never touches the terminal.
+
+1. `necropsy login` prints `<site>/cli/login`.
+2. Open it in a browser and sign in there as usual, two-step verification included. The page asks you to confirm, then shows a one-time code: 32 hex digits in groups of four.
+3. Paste the code into the terminal (input is hidden; with stdin not a terminal, one line is read from it).
+4. The client trades it at `POST /api/cli/token` for a session of its own, and the site emails you that the command-line client signed in.
+
+A code works once, for 10 minutes, and only its hash is stored. An address may try 10 codes in 10 minutes. `necropsy logout` ends the client's session; changing your password ends every session, the client's included.
 
 ### Settings
 
@@ -83,7 +96,11 @@ necropsy pack seal my-daily
 | `GET /api/puzzles` | `{"today": id \| null, "puzzles": [{"id", "track", "number", "title", "date", "difficulty", "tags", "live", "generated", "today"}]}`: what the viewer can play now. |
 | `GET /api/p/{id}` | The same fields, plus `brief_md`, `hints` (a count), `url`, `workspace_url` and `files: [{"path", "size", "kind", "sha256", "url"}]`. Addresses are paths on the site. A generated puzzle's files are the asker's, and a signed-out asker gets the `necropsy_anon` cookie. Unreleased puzzles are `404`. |
 
-The rest is the site's existing API ([web.md](web.md#routes)): `POST /api/p/{id}/answer`, `/beat`, `/hint`, `/instance`, `/instance/stop`, `GET /api/me/progress`, and the `/login`, `/login/verify` and `/logout` forms. The client sends `necropsy_tz` as the browser does. Nothing in these routes is more than a puzzle page shows: no answer, explainer before solving, or hint before it is revealed.
+| `GET /cli/login`, `POST /cli/login` | The page, signed in, that makes a one-time sign-in code. The code is shown once (`Cache-Control: no-store`). |
+| `POST /api/cli/token` | `{"code": "..."}` for a session cookie and `{"username"}`. `400` for a wrong, used or expired code, or a disabled or unverified account; `429` after 10 tries from an address in 10 minutes. |
+| `GET /install.sh` | The installer. |
+
+The rest is the site's existing API ([web.md](web.md#routes)): `POST /api/p/{id}/answer`, `/beat`, `/hint`, `/instance`, `/instance/stop`, `GET /api/me/progress`, and `POST /logout`. The client sends `necropsy_tz` as the browser does. Nothing in these routes is more than a puzzle page shows: no answer, explainer before solving, or hint before it is revealed.
 
 ## Releasing
 
@@ -109,6 +126,8 @@ The rest is the site's existing API ([web.md](web.md#routes)): `POST /api/p/{id}
 | The installer says the build does not match its SHA-256 | The download is damaged or not the release's. Run it again; if it still fails, do not install it, and check the release on GitHub. |
 | The installer says there is no release build and no cargo | Install Rust from <https://rustup.rs>, or use a system with a release build. |
 | `error: sign in first: necropsy login` | The command needs an account: live instances, and recording solves. |
+| `error: ... That code is wrong, used or expired` | Each code works once, for 10 minutes. Make a new one at `/cli/login`, and paste all of it. |
+| `error: ... Too many tries` | Ten codes from your address in ten minutes. Wait, then make a new one. |
 | `error: ... does not match the SHA-256 the site listed` | The file changed between listing and download, or something between you and the site altered it. Run the command again; if it repeats, report it. |
 | `error: cannot reach ...` | The site is down or blocked, or `--site` / `NECROPSY_SITE` is wrong. The client uses `HTTPS_PROXY` if set, except for local sites. |
 | The wrong daily is "today" | Your timezone came out wrong: set `NECROPSY_TZ_MIN`. |

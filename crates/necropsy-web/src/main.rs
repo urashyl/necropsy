@@ -14,6 +14,7 @@ mod api;
 mod auth;
 mod captcha;
 mod cards;
+mod cli_login;
 mod community;
 mod daily_email;
 mod db;
@@ -566,6 +567,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/admin/live/{id}/stop", post(admin::live_stop_post))
         // json api used by app.js
         .route("/api/puzzles", get(api::puzzles))
+        .route("/api/cli/token", post(cli_login::token))
+        .route(
+            "/cli/login",
+            get(cli_login::page_get).post(cli_login::page_post),
+        )
+        .route("/install.sh", get(cli_login::install_sh))
         .route("/api/p/{id}", get(api::puzzle))
         .route(
             "/api/p/{id}/answer",

@@ -14,7 +14,18 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
 
-const SCHEMA_VERSION: i64 = 12;
+const SCHEMA_VERSION: i64 = 13;
+
+/// Command-line client sign-in (version 13): one-time codes made on the site by
+/// a signed-in player, exchanged once by the client for a session. Only the
+/// hash is kept. See docs/cli.md.
+const CLI_CODES_SCHEMA: &str = "
+CREATE TABLE cli_codes (
+    code_hash  TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+);
+";
 
 /// The daily email (version 12): whether a player wants it, their timezone
 /// (minutes ahead of UTC, from their last solve or setting), and the last day
@@ -537,6 +548,9 @@ impl Db {
         }
         if version < 12 {
             conn.execute_batch(DAILY_EMAIL_SCHEMA)?;
+        }
+        if version < 13 {
+            conn.execute_batch(CLI_CODES_SCHEMA)?;
         }
         if version != SCHEMA_VERSION {
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -1899,6 +1913,7 @@ impl Db {
             c.execute("DELETE FROM email_tokens WHERE expires_at <= ?1", [t])?;
             c.execute("DELETE FROM mfa_tickets WHERE expires_at <= ?1", [t])?;
             c.execute("DELETE FROM mfa_setup WHERE expires_at <= ?1", [t])?;
+            c.execute("DELETE FROM cli_codes WHERE expires_at <= ?1", [t])?;
             c.execute(
                 "DELETE FROM progress WHERE started_at <= ?1",
                 [t - 30 * 24 * 3600],

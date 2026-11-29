@@ -49,6 +49,7 @@ Packs are loaded and rendered once at startup. The server exits if any pack is i
 | `/p/{id}` | A puzzle by id. Unreleased dailies are "not found". |
 | `/p/{id}/files/{path}` | Raw file from the pack. Looked up by exact match against the loaded file list, never joined onto a filesystem path. For a [generated pack](generators.md), the asker's own file, `no-store`. |
 | `/archive` | Released dailies, newest first. |
+| `/cli/login`, `POST /api/cli/token`, `/install.sh` | Signing in the command-line client with a one-time code, and its installer. See [cli.md](cli.md#signing-in). |
 | `GET /api/puzzles`, `GET /api/p/{id}` | The puzzles the viewer can play, and one puzzle's brief and files with their SHA-256, for the [command-line client](cli.md#the-api-it-uses). |
 | `/writeups`, `/writeups/{id}` | Write-ups of closed dailies. See [Write-ups](#write-ups). |
 | `/sitemap.xml`, `/robots.txt` | The sitemap of public pages, and crawler rules. See [Write-ups](#write-ups). |

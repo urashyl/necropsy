@@ -13,7 +13,7 @@ Run `toolkit/fetch.sh` once first for the workspace's tools (see [docs/toolkit.m
 To play from a terminal, install the client into `~/.local/bin` (see [docs/cli.md](docs/cli.md)):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/urashyl/necropsy/main/install.sh | sh
+curl -fsSL https://necropsy.dev/install.sh | sh
 ```
 
 ## Layout
