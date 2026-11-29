@@ -113,7 +113,7 @@ Markdown. Raw HTML is removed. The explainer is only sent to the browser after a
 
 ### Pack hash
 
-`pack-tool validate packs` prints each pack's hash: SHA-256 over every file in the pack directory, ordered by path, with each path and length included. The CLI will compare it with a published value before unpacking a pack.
+`pack-tool validate packs` prints each pack's hash: SHA-256 over every file in the pack directory, ordered by path, with each path and length included. The [command-line client](cli.md) checks each file it downloads against the SHA-256 the site lists for it.
 
 ```bash
 cargo run -q -p necropsy-pack --bin pack-tool -- validate packs

@@ -10,6 +10,7 @@
 
 mod accounts;
 mod admin;
+mod api;
 mod auth;
 mod captcha;
 mod cards;
@@ -564,6 +565,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/admin/live/{id}/start", post(admin::live_start_post))
         .route("/admin/live/{id}/stop", post(admin::live_stop_post))
         // json api used by app.js
+        .route("/api/puzzles", get(api::puzzles))
+        .route("/api/p/{id}", get(api::puzzle))
         .route(
             "/api/p/{id}/answer",
             // Answers are short; a small cap keeps the endpoint cheap.

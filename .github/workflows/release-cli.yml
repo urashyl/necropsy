@@ -1,0 +1,94 @@
+# Builds the necropsy command-line client for Linux and macOS when a tag
+# cli-vX.Y.Z is pushed, and publishes them as a GitHub release with their
+# SHA-256 sums. install.sh downloads from these releases. See docs/cli.md.
+#
+# Pushing a tag is the only trigger: pull requests never run this, and it
+# has no secrets but the workflow's own token, used only to publish.
+name: Release CLI
+
+on:
+  push:
+    tags: ["cli-v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # native: the runner can run what it builds, so the build is run once.
+          - { runner: ubuntu-latest, rust: x86_64-unknown-linux-musl, name: x86_64-linux, musl: true, native: true }
+          - { runner: ubuntu-24.04-arm, rust: aarch64-unknown-linux-musl, name: aarch64-linux, musl: true, native: true }
+          - { runner: macos-latest, rust: aarch64-apple-darwin, name: aarch64-macos, musl: false, native: true }
+          # Intel Macs: cross-compiled on the Apple silicon runner.
+          - { runner: macos-latest, rust: x86_64-apple-darwin, name: x86_64-macos, musl: false, native: false }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tag names the version the workspace says, or nothing is released.
+      - name: Tag matches the version
+        run: |
+          want="cli-v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "::error::tag $GITHUB_REF_NAME, but Cargo.toml says $want"; exit 1; }
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+
+      - name: musl tools
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Build
+        run: cargo build --release --locked -p necropsy-cli --target ${{ matrix.rust }}
+
+      - name: Test
+        run: cargo test --locked -p necropsy-cli
+
+      - name: Package
+        run: |
+          out="necropsy-$GITHUB_REF_NAME-${{ matrix.name }}.tar.gz"
+          mkdir pkg
+          cp "target/${{ matrix.rust }}/release/necropsy" LICENSE pkg/
+          cp docs/cli.md pkg/README.md
+          if [ "${{ matrix.native }}" = true ]; then ./pkg/necropsy version; fi
+          tar -czf "$out" -C pkg .
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum necropsy-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "necropsy CLI ${GITHUB_REF_NAME#cli-v}" \
+            --notes "Install or update: curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | sh" \
+            necropsy-*.tar.gz SHA256SUMS

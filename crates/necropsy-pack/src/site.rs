@@ -69,7 +69,7 @@ pub fn resolve(
 
 /// Whether a URL is on this machine: a local development site, which is never
 /// reached through a proxy.
-fn is_loopback(url: &str) -> bool {
+pub fn is_loopback(url: &str) -> bool {
     let host = url
         .split_once("://")
         .map_or(url, |(_, r)| r)

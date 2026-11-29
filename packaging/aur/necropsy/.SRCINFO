@@ -1,0 +1,17 @@
+pkgbase = necropsy
+	pkgdesc = Play necropsy, the daily malware and incident-response puzzle, from a terminal
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://necropsy.dev
+	arch = x86_64
+	arch = aarch64
+	license = AGPL-3.0-or-later
+	makedepends = cargo
+	makedepends = git
+	depends = gcc-libs
+	depends = glibc
+	options = !lto
+	source = necropsy::git+https://github.com/urashyl/necropsy.git#tag=cli-v0.1.0
+	sha256sums = SKIP
+
+pkgname = necropsy

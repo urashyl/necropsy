@@ -5188,6 +5188,7 @@ mod cards_flow {
     }
 }
 
+mod cli_flow;
 mod generated_flow;
 mod learn_flow;
 mod learn_live;

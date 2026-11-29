@@ -21,6 +21,7 @@ Rules for AI agents and contributors. They are short on purpose: follow them.
 | Discord link and discussion threads | [`docs/community.md`](docs/community.md) |
 | Live puzzles, the Library, writing a sample | [`docs/live.md`](docs/live.md) |
 | Container labs, the range VM, the spawner | [`docs/range.md`](docs/range.md) |
+| The command-line client, its installer, releases, the AUR package | [`docs/cli.md`](docs/cli.md) |
 | Building and running the image | [`docs/docker.md`](docs/docker.md) |
 | CI, deploys, secrets | [`docs/ci-cd.md`](docs/ci-cd.md), [`docs/deploy.md`](docs/deploy.md) |
 
@@ -52,6 +53,7 @@ cargo run -q --bin pack-tool -- validate packs
 cargo run -q --bin pack-tool -- check-gen packs && cargo run -q --bin pack-tool -- gen-build --check packs
 cargo run -q --bin pack-tool -- check-sealed packs packs-sealed
 cargo build -q --bin necropsy-web && cargo run -q --bin pack-tool -- solve-browser packs && node tools/browser-solver/selftest.mjs target/debug/necropsy-web toolkit/dist
+tools/cli/test-install.sh
 deploy/test/common.sh && deploy/test/install-site.sh && deploy/test/install-range.sh && deploy/test/range-update.sh
 deploy/bluegreen/test/run.sh && range/local-test.sh
 ```

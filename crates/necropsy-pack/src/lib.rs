@@ -28,6 +28,7 @@ pub mod learn;
 pub mod scenario;
 pub mod seal;
 pub mod site;
+pub mod tool;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
