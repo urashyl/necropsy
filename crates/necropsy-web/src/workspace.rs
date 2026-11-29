@@ -96,7 +96,7 @@ pub async fn static_file(Path(file): Path<String>, headers: HeaderMap) -> Respon
 }
 
 /// How a file opens in the workspace.
-fn file_kind(path: &str, text: bool) -> &'static str {
+pub(crate) fn file_kind(path: &str, text: bool) -> &'static str {
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".pcap") || lower.ends_with(".pcapng") || lower.ends_with(".cap") {
         "pcap"

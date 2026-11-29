@@ -32,6 +32,7 @@ phone-home/
 | `hints` | list | Revealed one at a time, in order. See [Hints](#hints). |
 | `answer_in_files` | bool | Generated packs only: the answer is meant to be read off the files as it is (a user name in a log), so `check-gen` allows it there. See [generators.md](generators.md#rules). |
 | `learn` | list | Learn module ids this puzzle is a worked example for, shown on those modules once a daily has closed. See [learn.md](learn.md#worked-examples). |
+| `seo_terms` | list | Dailies: what the puzzle is about, in the words people search for ("DNS exfiltration", "Kerberoasting"). They go in the title and lead of its [write-up](web.md#write-ups). |
 
 Unknown keys are rejected.
 
@@ -112,7 +113,7 @@ Markdown. Raw HTML is removed. The explainer is only sent to the browser after a
 
 ### Pack hash
 
-`pack-tool validate packs` prints each pack's hash: SHA-256 over every file in the pack directory, ordered by path, with each path and length included. The CLI will compare it with a published value before unpacking a pack.
+`pack-tool validate packs` prints each pack's hash: SHA-256 over every file in the pack directory, ordered by path, with each path and length included. The [command-line client](cli.md) checks each file it downloads against the SHA-256 the site lists for it.
 
 ```bash
 cargo run -q -p necropsy-pack --bin pack-tool -- validate packs

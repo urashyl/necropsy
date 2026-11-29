@@ -1,0 +1,21 @@
+[package]
+name = "necropsy-cli"
+description = "The necropsy command-line client: play the puzzles from a terminal, and the pack authoring tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "necropsy"
+path = "src/main.rs"
+
+[dependencies]
+necropsy-pack = { path = "../necropsy-pack" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+rpassword = "7"

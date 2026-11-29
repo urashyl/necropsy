@@ -6,6 +6,7 @@ title = "Not in the list, live"
 difficulty = 4
 modes = ["web", "live"]
 tags = ["linux", "rootkit", "persistence", "live"]
+seo_terms = ["Linux rootkit", "hidden processes"]
 learn = ["full-intrusions"]
 hints = [
   "The admin's support console runs commands for anyone who sends the right header. Read the notes for the header, then try `ps` and `ls /proc`.",

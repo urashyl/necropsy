@@ -183,6 +183,7 @@ pub(crate) async fn notify(state: &AppState, user_id: i64, subject: &str, body: 
             to,
             subject: subject.into(),
             body,
+            list_unsubscribe: None,
         })
         .await
     {
@@ -338,6 +339,7 @@ pub async fn register_post(
             "",
             "If you did not register, ignore this email.",
         ]),
+        list_unsubscribe: None,
     };
     if let Err(e) = state.mailer.send(mail).await {
         tracing::error!("could not send verification email: {e}");
@@ -599,6 +601,7 @@ pub async fn forgot_post(
                     "",
                     "If you did not ask for this, ignore this email. Your password has not changed.",
                 ]),
+                list_unsubscribe: None,
             })
             .await;
         if let Err(e) = sent {
@@ -741,6 +744,8 @@ pub async fn account_page(
                     div { dt { "Joined" } dd { (ymd(user.created_at)) } }
                     div { dt { "Solved" } dd { (solved) " of " (state.visible_count()) } }
                 }
+                (crate::moderation::due_notice(state, Some(user)).await)
+                (crate::daily_email::account_section(state, user).await)
                 (crate::leaderboard::attempts_section(state, user).await)
 
                 @if user.is_admin {
@@ -1012,6 +1017,7 @@ pub async fn account_email_post(
                 "",
                 "If you did not ask for this, ignore this email.",
             ]),
+            list_unsubscribe: None,
         })
         .await;
     match sent {

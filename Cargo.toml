@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/necropsy-pack", "crates/necropsy-web", "crates/necropsy-spawner", "crates/necropsy-gen-sdk"]
+members = ["crates/necropsy-pack", "crates/necropsy-web", "crates/necropsy-spawner", "crates/necropsy-gen-sdk", "crates/necropsy-cli"]
 # Pack generators are crates of their own, built to WebAssembly by pack-tool.
 exclude = ["packs"]
 

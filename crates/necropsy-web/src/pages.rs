@@ -131,6 +131,7 @@ async fn puzzle_response(
         &*state.stats().await,
         &files,
         ranked.as_deref(),
+        crate::moderation::due_notice(state, viewer).await,
     )
     .into_response();
     with_cookie(page, cookie)
@@ -352,7 +353,7 @@ pub async fn archive(State(state): State<Arc<AppState>>, MaybeUser(viewer): Mayb
     let body = html! {
         section.wrap.page-head {
             h1 { "Archive" }
-            p.page-lead { "Every daily puzzle so far, newest first. They stay playable." }
+            p.page-lead { "Every daily puzzle so far, newest first. They stay playable. " a href="/writeups" { "Write-ups" } " of each are published once its date is over everywhere." }
         }
         section.wrap.section-tight {
             ul.work-list {
@@ -545,6 +546,7 @@ fn puzzle_page(
     stats: &Stats,
     files: &ViewerFiles,
     ranked: Option<&str>,
+    due: Markup,
 ) -> Markup {
     let m = &rp.pack.meta;
     let (prev, next) = state.neighbors(rp);
@@ -561,6 +563,7 @@ fn puzzle_page(
             data-hints=(m.hints.len()) data-url=(puzzle_url(state, rp))
             data-label=(rp.label().to_lowercase()) data-day=(release_day(rp)) {
             section.wrap.page-head {
+                (due)
                 (crumb(state, rp))
                 h1 { (m.title) }
             }
@@ -589,6 +592,10 @@ fn puzzle_page(
                     (file_figures(&m.id, files))
 
                     (answer_block(rp))
+
+                    @if state.is_closed(rp) {
+                        p.writeup-link { a href={"/writeups/" (m.id)} { "Read the write-up" } }
+                    }
 
                     @if let Some(link) = crate::community::discussion_link(state, rp) {
                         p.discuss {
@@ -804,6 +811,38 @@ pub fn layout(
     path: &str,
     body: Markup,
 ) -> Markup {
+    layout_full(
+        state,
+        viewer,
+        title,
+        description,
+        nav,
+        path,
+        Head::default(),
+        body,
+    )
+}
+
+/// What a page adds to `<head>`: its Open Graph type (default `website`) and
+/// anything else, such as structured data.
+#[derive(Default)]
+pub struct Head {
+    pub og_type: Option<&'static str>,
+    pub extra: Option<Markup>,
+}
+
+/// [`layout`], with additions to `<head>`.
+#[allow(clippy::too_many_arguments)]
+pub fn layout_full(
+    state: &AppState,
+    viewer: Option<&User>,
+    title: &str,
+    description: &str,
+    nav: Nav,
+    path: &str,
+    head: Head,
+    body: Markup,
+) -> Markup {
     let full_title = format!("{title} · necropsy");
     let canonical = format!("{}{}", state.base_url, path);
     let current = |n: Nav| if nav == n { Some("page") } else { None };
@@ -817,7 +856,7 @@ pub fn layout(
                 title { (full_title) }
                 meta name="description" content=(description);
                 link rel="canonical" href=(canonical);
-                meta property="og:type" content="website";
+                meta property="og:type" content=(head.og_type.unwrap_or("website"));
                 meta property="og:site_name" content="necropsy";
                 meta property="og:title" content=(full_title);
                 meta property="og:description" content=(description);
@@ -830,6 +869,7 @@ pub fn layout(
                 link rel="stylesheet" href=(FONTS);
                 script src={"/static/theme.js?v=" (state.theme_v)} {}
                 link rel="stylesheet" href={"/static/app.css?v=" (state.css_v)};
+                @if let Some(extra) = head.extra { (extra) }
             }
             body {
                 a.skip-link href="#main" { "Skip to content" }
@@ -860,6 +900,8 @@ pub fn layout(
                                 a.user-link.user-name href="/account" title=(u.username) aria-current=[current(Nav::Account)] { (u.username) }
                                 @if u.is_admin {
                                     a.user-link href="/admin" aria-current=[current(Nav::Admin)] { "Admin" }
+                                } @else if u.moderator {
+                                    a.user-link href="/mod/proofs" { "Moderate" }
                                 }
                             } @else {
                                 a.user-link href="/login" { "Log in" }

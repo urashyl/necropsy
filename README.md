@@ -10,12 +10,23 @@ cargo run -p necropsy-web
 
 Run `toolkit/fetch.sh` once first for the workspace's tools (see [docs/toolkit.md](docs/toolkit.md)). Then open <http://127.0.0.1:8080>. On first run the server creates an admin account and prints its generated username and password to the log, once.
 
+To play from a terminal, install the client into `~/.local/bin` (see [docs/cli.md](docs/cli.md)):
+
+```bash
+curl -fsSL https://necropsy.dev/install.sh | sh
+```
+
 ## Layout
 
 | Path | |
 | --- | --- |
 | `packs/` | Puzzle packs. |
 | `crates/necropsy-pack` | Pack format library and the `pack-tool` authoring helper. |
+| `docs/cli.md` | The command-line client: installing it, playing from a terminal, `necropsy pack`, releasing it. |
+| `crates/necropsy-cli` | The `necropsy` command-line client. |
+| `install.sh` | Installs the client into `~/.local/bin`. |
+| `packaging/aur/necropsy/` | The AUR package. |
+| `tools/cli/` | The installer's tests. |
 | `crates/necropsy-web` | Web front end. |
 | `docs/pack-format.md` | The pack format. |
 | `docs/web.md` | Running and operating the web front end. |
@@ -26,6 +37,7 @@ Run `toolkit/fetch.sh` once first for the workspace's tools (see [docs/toolkit.m
 | `docs/learn.md` | The Learn track: modules, tool paths, checkpoints, and writing a module. |
 | `docs/sealing.md` | Sealed packs: unreleased dailies encrypted in the repository, the keys, and when each is released. |
 | `packs-sealed/` | Sealed packs and the public wrap keys. |
+| `docs/moderation.md` | Proofs from the top of each ranked board, moderators, and the audit log. |
 | `docs/leaderboards.md` | The casual and ranked leaderboards, ranked attempts and personal records. |
 | `docs/browser-solver.md` | The browser solver: proves a daily of difficulty 1 to 3 can be solved in the workspace, for every player. |
 | `tools/browser-solver/` | The browser solver's runner and its self-test. |
@@ -46,7 +58,7 @@ Run `toolkit/fetch.sh` once first for the workspace's tools (see [docs/toolkit.m
 | `docs/docker.md` | Blue-green Docker deploys with Caddy, the sudo model, server setup. |
 | `Dockerfile` | The release image. |
 | `docs/ci-cd.md` | GitHub Actions: checks, and deploying to the server over SSH. |
-| `.github/workflows/` | `ci.yml` and `deploy.yml`. |
+| `.github/workflows/` | `ci.yml`, `deploy.yml` and `release-cli.yml`. |
 | `docs/accounts.md` | Accounts, email, admin, and the security design. |
 
 The packs contain answer hashes and explainers, so spoilers are in this repository.
@@ -59,6 +71,8 @@ An unreleased daily is written in `packs-src/<id>/` (never committed) and sealed
 2. For a generated pack (each player gets their own files and answer), write `generator/` instead of `files/` and the answer file: see [docs/generators.md](docs/generators.md). A generated daily of difficulty 1 to 3 also needs `solve.browser.js`: see [docs/browser-solver.md](docs/browser-solver.md). Otherwise, generate the answer file: `cargo run -q -p necropsy-pack --bin pack-tool -- hash <id> '<answer>' > packs/<id>/answer`
 3. Check it loads: `cargo run -q -p necropsy-pack --bin pack-tool -- validate packs` (this also checks the Learn modules)
 4. At difficulty 1 to 3, solve it in the workspace (`/w/<id>`) with nothing installed.
+
+With the [command-line client](docs/cli.md) installed, `necropsy pack <command>` is the same as `cargo run -q -p necropsy-pack --bin pack-tool -- <command>`.
 
 The site never runs anything from a pack. See [docs/pack-format.md](docs/pack-format.md), and [docs/live.md](docs/live.md) for live puzzles, where each player gets a server of their own.
 

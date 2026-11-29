@@ -6,6 +6,7 @@ title = "One password, everyone"
 difficulty = 3
 modes = ["web"]
 tags = ["cloud", "identity", "logs"]
+seo_terms = ["password spraying", "legacy authentication", "Entra ID sign-in logs"]
 # The answer is an account name, so it is in the log by design.
 answer_in_files = true
 hints = [

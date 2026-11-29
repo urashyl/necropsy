@@ -6,6 +6,7 @@ title = "Routine bump"
 difficulty = 2
 modes = ["web"]
 tags = ["npm", "supply chain", "code review"]
+seo_terms = ["npm supply chain attack", "typosquatting", "package-lock.json"]
 # The answer is a package name, so it is in the diff by design.
 answer_in_files = true
 hints = [

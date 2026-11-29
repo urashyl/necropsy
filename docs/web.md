@@ -49,13 +49,18 @@ Packs are loaded and rendered once at startup. The server exits if any pack is i
 | `/p/{id}` | A puzzle by id. Unreleased dailies are "not found". |
 | `/p/{id}/files/{path}` | Raw file from the pack. Looked up by exact match against the loaded file list, never joined onto a filesystem path. For a [generated pack](generators.md), the asker's own file, `no-store`. |
 | `/archive` | Released dailies, newest first. |
+| `/cli/login`, `POST /api/cli/token`, `/install.sh` | Signing in the command-line client with a one-time code, and its installer. See [cli.md](cli.md#signing-in). |
+| `GET /api/puzzles`, `GET /api/p/{id}` | The puzzles the viewer can play, and one puzzle's brief and files with their SHA-256, for the [command-line client](cli.md#the-api-it-uses). |
+| `/writeups`, `/writeups/{id}` | Write-ups of closed dailies. See [Write-ups](#write-ups). |
+| `/sitemap.xml`, `/robots.txt` | The sitemap of public pages, and crawler rules. See [Write-ups](#write-ups). |
+| `GET`, `POST /unsubscribe?u=&t=`, `POST /account/daily-email` | The daily email. See [Daily email](#daily-email). |
 | `/leaderboard`, `/leaderboard/ranked` | The casual board, and a live daily's ranked board (`?pack=<id>`). See [leaderboards.md](leaderboards.md). |
-| `POST /leaderboard/ranked/{pack}/{user}/hide`, `.../show` | Admin only: hide a ranked entry with a reason, or show it again. |
+| `/proof/{pack}`, `/mod/proofs`, `/mod/board/{pack}/{user}/{action}`, `/admin/moderators`, `/admin/audit` | Proofs, moderation and the audit log. See [moderation.md](moderation.md#routes). |
 | `/library` | Puzzles outside the daily rotation. |
 | `/card/{token}`, `/card/{token}.svg` | A shared solve card: the page, and the image (SVG, 1200 by 630). Public, no login, `noindex`. See [Solve cards](#solve-cards). |
 | `/search` | `?q=words` and `?tag=name`. Puzzles whose title, tags, id or brief contain every word, best match first (title, then tags and id, then brief). With no query it lists every tag with its puzzle count. Only puzzles the player can open are searched, and explainers and hints never are, since they hold the answer. A puzzle's tags link here. |
 | `/format` | Renders `docs/pack-format.md`. |
-| `POST /api/p/{id}/answer` | `{"answer": "...", "seconds"?: n, "hints"?: n}` returns `{"correct": bool, "explainer_html"?: string, "seconds"?: n, "hints"?: n, "attempt"?: "ranked" | "personal"}`. The explainer is only included for a correct answer. A generated pack's answer is checked against the asker's own (see [generators.md](generators.md)). At most 10 answers per 2 seconds per account (or address, signed out); more get `429`. For a signed-in user a correct answer is also saved, with the server's own time and hints, and those two come back. The `seconds` and `hints` in the request are used only for a solve the server never timed (see [Time and hints](#time-and-hints)). On a live daily, `attempt` says which attempt the solve ended (see [leaderboards.md](leaderboards.md)). |
+| `POST /api/p/{id}/answer` | `{"answer": "...", "seconds"?: n, "hints"?: n}` returns `{"correct": bool, "explainer_html"?: string, "seconds"?: n, "hints"?: n, "attempt"?: "ranked" | "personal", "proof_url"?: string}`. The explainer is only included for a correct answer. A generated pack's answer is checked against the asker's own (see [generators.md](generators.md)). At most 10 answers per 2 seconds per account (or address, signed out); more get `429`. For a signed-in user a correct answer is also saved, with the server's own time and hints, and those two come back. The `seconds` and `hints` in the request are used only for a solve the server never timed (see [Time and hints](#time-and-hints)). On a live daily, `attempt` says which attempt the solve ended (see [leaderboards.md](leaderboards.md)), and `proof_url` is where to write the proof a top ranked solve needs ([moderation.md](moderation.md)). |
 | `POST /api/p/{id}/beat` | `{"have": n, "peek"?: bool}`. The page is open: starts the clock on the first call and returns `{"user": bool, "seconds"?: n, "hints": n, "texts": [...], "solved": bool, "running": bool}`. |
 | `POST /api/p/{id}/share` | Signed in. Turns sharing on for the player's solve of the puzzle and returns `{"url": ".../card/<token>", "text": "..."}`, the same address each time, and the text to send (see [Solve cards](#solve-cards)). `409` if the solve has no server-kept time, or there is no solve. `DELETE` turns it off (`204`). |
 | `POST /api/p/{id}/hint` | `{"have": n}`. Reveals the next hint and returns the same shape. |
@@ -109,6 +114,39 @@ A card is a page and an image of the same facts, for the people the text is sent
 - **Turning it off.** **Stop sharing** removes the token: the page and image return 404 at once. Sharing again makes a new token, so the old link stays dead. Deleting the account deletes the solves and their cards.
 - **Not an image preview.** Link previews on chat sites use a PNG, and the card is an SVG, so previews show text, not the card. The card is shown on its page and saved as a PNG by the player.
 
+## Write-ups
+
+Once a daily has closed (its date is over in every timezone, the last being UTC-12), `/writeups/{id}` publishes its brief and explainer as a page of its own for search engines and for linking. Before then the page is "not found", like any unreleased puzzle.
+
+- **Title and lead** come from the pack's `seo_terms` ([pack-format.md](pack-format.md#packtoml)): "Kit left open write-up: phishing kit, exposed backup files", then "How necropsy daily #N (date) is solved, step by step: ...". Without `seo_terms`, the title is the puzzle's.
+- **Head:** canonical URL, `og:type` `article`, `article:published_time` (the closing time), and schema.org `Article` data in a `<script type="application/ld+json">` with the headline, description, dates, keywords (`seo_terms` and tags) and the site as author and publisher.
+- **Body:** the brief, the explainer, the Learn modules it names (linked), a link to play it (it stays open in the archive), and its Discord thread if there is one. A generated pack's explainer is one player's, and the page says so.
+- **Links to it:** `/writeups` (every closed daily, newest first), the archive's lead, the closed puzzle's own page ("Read the write-up"), and each Learn module it is a worked example for.
+
+`/sitemap.xml` lists the home page, Learn and each module, the Library, the archive, `/writeups` and every write-up (with its closing date as `lastmod`). Puzzle pages are not in it: an open daily is someone's puzzle of the day. `/robots.txt` allows everything but `/api/`, `/admin`, `/mod/`, `/account`, `/proof/`, `/card/` and `/unsubscribe`, and names the sitemap.
+
+If a write-up is missing: check the daily has closed (UTC-12 is the last timezone, so a daily dated D closes at 12:00 UTC on D+1), and that its pack loaded (`pack-tool validate`).
+
+## Daily email
+
+A signed-in player can turn on a daily email on `/account` (shown when email is set up; the admin account has no address). It arrives at midnight in the player's timezone when a new daily comes out that day: "Today's puzzle is live: <title>", with the puzzle's number and a link.
+
+- **Timezone:** the one their browser reported when they turned it on, updated by each solve.
+- **When:** every 5 minutes the server finds opted-in, verified, enabled players whose local day has begun, has a daily released on it, and has not had its email yet. A player is marked as sent before the email goes out, so no run sends twice, even after a restart. No daily that day, no email.
+- **Cap:** at most `NECROPSY_DAILY_EMAIL_PER_HOUR` (default 1000) an hour. Players over the cap stay due and get theirs on the next run after the hour.
+- **Unsubscribe:** each email has a link, `/unsubscribe?u=<id>&t=<token>`, and the headers `List-Unsubscribe: <that link>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058), so mail clients can offer their own button. The token is an HMAC of the user id with the server secret, so no sign-in is needed and no one can make a link for someone else. Opening the link shows one button, so link scanners do not unsubscribe anyone; the mail client's one-click `POST` and the button both turn it off. A wrong token gets `404`.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `NECROPSY_DAILY_EMAIL_PER_HOUR` | `1000` | The most daily emails sent in an hour. At least 1; the server will not start with another value. |
+
+| Symptom | Cause, and what to do |
+| --- | --- |
+| Nobody gets it | Email is not set up, or failing: the log has `daily email to user N failed: ...`. Test it from `/admin`. |
+| The log says `daily email: hourly cap of N reached` | More players are due than the cap allows. They get theirs within the next hours; raise the cap if your mail provider allows. |
+| A player gets it at the wrong hour | Their timezone is from their last solve or when they turned it on. Solving anything, or turning it off and on, updates it. |
+| Unsubscribe links stopped working | The server secret changed ([generators.md](generators.md#the-server-secret)), which changes every token. New emails carry new links. |
+
 ## Statistics
 
 Each puzzle page and list row shows how many players solved it and, from the timed solves, the average time and the average number of hints. These are plain aggregates over all signed-in players and never show who. They are recalculated at most every 30 seconds and right after someone solves something. The averages only include solves whose time the server kept, so they start from when this feature was added.
@@ -129,7 +167,7 @@ Each puzzle page and list row shows how many players solved it and, from the tim
 
 ## Not built yet
 
-The CLI, packs 4 and 5 (multi-file, CLI-first), and deployment.
+Packs 4 and 5 (multi-file, CLI-first).
 
 ## Network use and the AGPL
 

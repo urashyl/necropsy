@@ -6,6 +6,7 @@ title = "Kit left open"
 difficulty = 2
 modes = ["web", "live"]
 tags = ["phishing", "web", "live"]
+seo_terms = ["phishing kit", "exposed backup files"]
 learn = ["curl-by-hand"]
 hints = [
   "Crooks that run their own lure page often forget that robots.txt is public, and that it tells you where they would rather you did not look.",
