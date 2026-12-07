@@ -1,0 +1,14 @@
+id = "honeypot-dropper"
+track = "daily"
+date = "2026-12-07"
+number = 14
+title = "Thirty seconds in the pot"
+difficulty = 3
+modes = ["web"]
+tags = ["honeypot", "ssh", "shell", "botnet"]
+seo_terms = ["SSH honeypot", "Cowrie logs", "shell dropper analysis"]
+hints = [
+  "One command in the session is far longer than the rest. It carries a script.",
+  "The script downloads a binary from a plain address. That is the host the honeypot logged, not the one the bot reports to.",
+  "The reporting host is stored in a variable, reversed and then base64. Undo them in the order the script does.",
+]
