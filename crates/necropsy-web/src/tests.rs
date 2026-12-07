@@ -1473,9 +1473,9 @@ async fn today_is_the_latest_released_daily() {
         .contains("ILOVEYOU: the password stealer"));
 
     // After the last daily, the latest one stays up but is no longer "Today".
-    let s = site_on("2026-12-08").await;
+    let s = site_on("2026-12-09").await;
     let home = s.get("/", None).await.body;
-    assert!(home.contains("One password, everyone"));
+    assert!(home.contains("Thirty seconds in the pot"));
     assert!(
         !home.contains(r#"class="badge">Today<"#),
         "not dated today, so no badge"
@@ -1529,10 +1529,10 @@ async fn learn_lists_the_intro_stages_in_order() {
 #[tokio::test]
 async fn archive_lists_released_dailies_newest_first_with_dates() {
     let body = site().await.get("/archive", None).await.body;
-    let newest = body.find("One password, everyone").unwrap();
+    let newest = body.find("Thirty seconds in the pot").unwrap();
     let oldest = body.find("ILOVEYOU: the source").unwrap();
     assert!(newest < oldest);
-    assert!(body.contains("2026-11-24") && body.contains("2026-12-06"));
+    assert!(body.contains("2026-11-24") && body.contains("2026-12-07"));
     assert!(
         !body.contains("Who got in?"),
         "intro stages are not in the archive"
@@ -1555,8 +1555,8 @@ async fn the_pager_stays_in_its_track_and_the_last_intro_leads_to_today() {
 
     let last = s.get("/p/learn-string-table", None).await.body;
     assert!(
-        last.contains("Today&#39;s puzzle: One password, everyone")
-            || last.contains("Today's puzzle: One password, everyone")
+        last.contains("Today&#39;s puzzle: Thirty seconds in the pot")
+            || last.contains("Today's puzzle: Thirty seconds in the pot")
     );
     assert!(last.contains(r#"href="/""#));
 
