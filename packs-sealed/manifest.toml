@@ -1,2 +1,114 @@
 # Sealed packs: one entry per packs-sealed/<id>.sealed. Written by `pack-tool seal`.
 # See docs/sealing.md.
+
+[[pack]]
+id = "mysql-ransom-note"
+number = 15
+difficulty = 1
+date = "2026-12-08"
+key_version = 1
+sha256 = "ea4219028855549836d9894154654111c9b6ef7952cfb9db29caed9539028726"
+
+[[pack]]
+id = "three-loaders"
+number = 16
+difficulty = 2
+date = "2026-12-09"
+key_version = 1
+sha256 = "99b24abdd4116c8a8f1a9b5631806363d37f12c550f672e255c6b41bd9a5ef51"
+
+[[pack]]
+id = "cgi-core"
+number = 17
+difficulty = 3
+date = "2026-12-10"
+key_version = 1
+sha256 = "c84b6b8e04673a8c0087b7ac56e4e054d8ea9ddc5c4b0f15f28cee0b2cb8daa9"
+
+[[pack]]
+id = "netd-persistence"
+number = 18
+difficulty = 3
+date = "2026-12-11"
+key_version = 1
+sha256 = "9a0c3fabbf2ed4d4e8f07b12f37699210bdf691a2751b499f28dd52551ff8bf9"
+
+[[pack]]
+id = "echo-stub"
+number = 19
+difficulty = 4
+date = "2026-12-12"
+key_version = 1
+sha256 = "f433a4b0f2648a372c9f86036c295242121ff6c6ec8d3df2c8733472306cab32"
+
+[[pack]]
+id = "planted-key"
+number = 20
+difficulty = 2
+date = "2026-12-13"
+key_version = 1
+sha256 = "c22d1008da5df3bc6805aa01a31391cb4e55ee1fc5e74ef0dd308f28c99cb8d9"
+
+[[pack]]
+id = "redis-probe"
+number = 21
+difficulty = 2
+date = "2026-12-14"
+key_version = 1
+sha256 = "656cae2779e5d9b9f0c3c1c317c270688fabb93ef5b1a2bb4287767927315dee"
+
+[[pack]]
+id = "opennic-lookup"
+number = 22
+difficulty = 4
+date = "2026-12-15"
+key_version = 1
+sha256 = "119dbeadb20e83caf05c2f13640cb6c52412cb817d495fdd285c9036b6d8869b"
+
+[[pack]]
+id = "telnet-worm-exe"
+number = 23
+difficulty = 3
+date = "2026-12-16"
+key_version = 1
+sha256 = "c921a2043abde433b11b6c7a31ff06922c4922f5d7dcd78796255adff3956ac1"
+
+[[pack]]
+id = "mirai-wordlist"
+number = 24
+difficulty = 2
+date = "2026-12-17"
+key_version = 1
+sha256 = "6c2701b4f293169bc67d4b6a4db414c08d89da4fdce221a27cd5f3c9c0214b9d"
+
+[[pack]]
+id = "socks-in-core"
+number = 25
+difficulty = 2
+date = "2026-12-18"
+key_version = 1
+sha256 = "4f6c64afaae5dd87711b1ed7d203b1a464e88d4704ad122f6c80550679db827f"
+
+[[pack]]
+id = "placeholder-host"
+number = 26
+difficulty = 1
+date = "2026-12-19"
+key_version = 1
+sha256 = "e0919f9f98aaa881e351e3b6f2a2b477cfd25d9b6fdb7e0b1a5e67930a25bae1"
+
+[[pack]]
+id = "rust-stub"
+number = 27
+difficulty = 2
+date = "2026-12-20"
+key_version = 1
+sha256 = "2dc5760df0d906ccf52bb15c9336490ca79f4810bf4660df6dd15309dadf1aee"
+
+[[pack]]
+id = "anti-analysis"
+number = 28
+difficulty = 5
+date = "2026-12-21"
+key_version = 1
+sha256 = "f96de29ed432c36096c839db872c7fa06d01bdb84a3d2b78806ddc312e3d1a31"
